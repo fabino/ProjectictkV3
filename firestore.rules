@@ -1,0 +1,145 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId} (Firebase Auth UID)
+    // Fields:
+    //   - uid: string (required)
+    //   - email: string (required)
+    //   - name: string (required)
+    //   ... other profile fields
+    //
+    // Collection: clients
+    // Document ID: auto-generated
+    // Fields:
+    //   - user_id: string (required)
+    //   - name: string (required)
+    //   ...
+    //
+    // Collection: projects
+    // Document ID: auto-generated
+    // Fields:
+    //   - user_id: string (required)
+    //   - client_id: string (required)
+    //   - name: string (required)
+    //   ...
+    //
+    // Collection: time_entries
+    // Document ID: auto-generated
+    // Fields:
+    //   - user_id: string (required)
+    //   - project_id: string (required)
+    //   - start_time: string (required)
+    //   ...
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['super_admin', 'content_admin'] ||
+          (request.auth.token.email == "tomass.fabian@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isSuperAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'super_admin' ||
+          (request.auth.token.email == "tomass.fabian@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && (request.auth.uid == resource.data.user_id || isAdmin());
+    }
+
+    function isTeamMember() {
+      return isAuthenticated() && 
+             ('team_uids' in resource.data) &&
+             request.auth.uid in resource.data.team_uids;
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return data.uid is string && data.uid.size() > 0 &&
+             data.email is string && isValidEmail(data.email) &&
+             data.name is string && data.name.size() > 0;
+    }
+
+    function isValidClient(data) {
+      return data.user_id == request.auth.uid &&
+             data.name is string && data.name.size() > 0;
+    }
+
+    function isValidProject(data) {
+      return data.user_id == request.auth.uid &&
+             data.client_id is string &&
+             data.name is string && data.name.size() > 0;
+    }
+
+    function isValidTimeEntry(data) {
+      return data.user_id == request.auth.uid &&
+             data.project_id is string &&
+             data.start_time is string;
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && 
+                    !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'status', 'is_banned']);
+    }
+
+    match /clients/{clientId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && isValidClient(request.resource.data);
+      allow update: if isDocOwner() && isValidClient(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+
+    match /projects/{projectId} {
+      allow read: if isDocOwner() || isTeamMember();
+      allow create: if isAuthenticated() && isValidProject(request.resource.data);
+      allow update: if isDocOwner() && isValidProject(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+
+    match /time_entries/{entryId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && isValidTimeEntry(request.resource.data);
+      allow update: if isDocOwner() && isValidTimeEntry(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+
+    match /audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow create: if false; // Server-side only
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

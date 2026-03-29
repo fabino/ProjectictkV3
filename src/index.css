@@ -1,0 +1,48 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-brand-50: #fafdca;
+  --color-brand-100: #f5fbb1;
+  --color-brand-200: #ecf782;
+  --color-brand-300: #e3f353;
+  --color-brand-400: #daef24;
+  --color-brand-500: #d8e22c;
+  --color-brand-600: #b8c125;
+  --color-brand-700: #98a01f;
+  --color-brand-800: #787f18;
+  --color-brand-900: #585e12;
+  --color-brand-950: #383d0b;
+  --color-brand: #d8e22c;
+
+  --color-brand-gray: #a4a4a4;
+  --color-brand-dark: #444444;
+}
+
+@layer base {
+  body {
+    @apply bg-white text-gray-900 dark:bg-gray-950 dark:text-gray-100;
+  }
+
+  .btn-brand {
+    @apply bg-brand text-white hover:bg-brand-600;
+  }
+
+  .text-brand {
+    @apply text-brand;
+  }
+
+  .border-brand {
+    @apply border-brand;
+  }
+
+  .focus-ring-brand {
+    @apply focus:ring-brand;
+  }
+}
+

@@ -1,0 +1,152 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Application user profile",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "name": { "type": "string" },
+        "company_name": { "type": "string" },
+        "terms_accepted": { "type": "boolean" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "plan": { "type": "string", "enum": ["free", "pro"] },
+        "subscription_status": { "type": "string" },
+        "stripe_customer_id": { "type": "string" },
+        "photo_url": { "type": "string" },
+        "theme_color": { "type": "string" },
+        "job_position": { "type": "string" },
+        "logo_url": { "type": "string" },
+        "ico": { "type": "string" },
+        "dic": { "type": "string" },
+        "address": { "type": "string" },
+        "street": { "type": "string" },
+        "zip": { "type": "string" },
+        "city": { "type": "string" },
+        "phone": { "type": "string" },
+        "notifications_enabled": { "type": "boolean" },
+        "notification_interval": { "type": "string" },
+        "role": { "type": "string", "enum": ["super_admin", "content_admin", "user", "viewer"] },
+        "status": { "type": "string", "enum": ["active", "inactive", "pending"] },
+        "is_banned": { "type": "boolean" },
+        "last_login": { "type": "string", "format": "date-time" },
+        "last_logout": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Client": {
+      "title": "Client",
+      "description": "Business client",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "phone": { "type": "string" },
+        "ico": { "type": "string" },
+        "dic": { "type": "string" },
+        "address": { "type": "string" },
+        "street": { "type": "string" },
+        "zip": { "type": "string" },
+        "city": { "type": "string" },
+        "user_id": { "type": "string" }
+      },
+      "required": ["name", "user_id"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Client project",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "client_id": { "type": "string" },
+        "billing_type": { "type": "string", "enum": ["hourly", "fixed"] },
+        "hourly_rate": { "type": "number" },
+        "fixed_price": { "type": "number" },
+        "color": { "type": "string" },
+        "user_id": { "type": "string" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "status": { "type": "string" },
+        "team": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "userId": { "type": "string" },
+              "email": { "type": "string" },
+              "canMoveCards": { "type": "boolean" }
+            }
+          }
+        }
+      },
+      "required": ["name", "client_id", "user_id"]
+    },
+    "TimeEntry": {
+      "title": "TimeEntry",
+      "description": "Logged time for a project",
+      "type": "object",
+      "properties": {
+        "project_id": { "type": "string" },
+        "user_id": { "type": "string" },
+        "start_time": { "type": "string", "format": "date-time" },
+        "end_time": { "type": "string", "format": "date-time" },
+        "duration_minutes": { "type": "number" },
+        "amount_eur": { "type": "number" },
+        "description": { "type": "string" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["project_id", "user_id", "start_time"]
+    },
+    "PasswordReset": {
+      "title": "PasswordReset",
+      "description": "Password reset token",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "userId": { "type": "string" },
+        "expires": { "type": "string", "format": "date-time" },
+        "used": { "type": "boolean" }
+      },
+      "required": ["email", "userId", "expires", "used"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Log of system and user activities",
+      "type": "object",
+      "properties": {
+        "user_id": { "type": "string" },
+        "user_email": { "type": "string" },
+        "action": { "type": "string" },
+        "details": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["action", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/clients/{clientId}": {
+      "schema": "Client",
+      "description": "Clients managed by users"
+    },
+    "/projects/{projectId}": {
+      "schema": "Project",
+      "description": "Projects belonging to clients"
+    },
+    "/time_entries/{entryId}": {
+      "schema": "TimeEntry",
+      "description": "Time logs for projects"
+    },
+    "/password_resets/{tokenId}": {
+      "schema": "PasswordReset",
+      "description": "Password reset tokens"
+    },
+    "/audit_logs/{logId}": {
+      "schema": "AuditLog",
+      "description": "System audit logs"
+    }
+  }
+}
